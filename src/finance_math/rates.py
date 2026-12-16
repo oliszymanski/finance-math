@@ -44,3 +44,57 @@ class DayCountConvention(Enum):
         )
 
         return days_360 / 360.0
+
+
+
+class InterestRegime(ABC):
+    """
+    Polymorphic contract for all interest and discounting regimes.
+
+    Basically its a set of rules and conditions, which determine how interest rates
+    should be set in an economy.
+
+    those rules are:
+        1. accumulation factor -
+        2. discount factor -
+        3. future value -
+    """
+
+    @abstractmethod
+    def accumulation_factor(self, years : float | np.ndarray) -> float | np.ndarray:
+        """Growth factor A(t) = FV / PV for horizon t in years."""
+
+
+
+    def discount_factor(self, years : float | np.ndarray) -> float | np.ndarray:
+        """Present value factor v(t) = 1 / A(t)."""
+        return 1.0 / self.accumulation_factor(years)
+
+
+
+    def future_value(self, principal : float, years : float | np.ndarray) -> float | np.ndarray:
+        self._validate_principal(principal)
+        return principal * self.accumulation_factor(years)
+
+
+
+    def present_value(self, future_amount : float, years : float | np.ndarray) -> float | np.ndarray:
+        self._validate_principal(future_amount)
+        return future_amount * self.discount_factor(years)
+
+
+
+    def interest_earned(self, principal: float, years: float | np.ndarray) -> float | np.ndarray:
+        return self.future_value(principal, years) - principal
+
+
+
+    @abstractmethod
+    def effective_annual_rate(self) -> None:
+        """Simple interest model: FV = PV * (1 + r * t) (Podgórska Ch. 1)."""
+        annual_rate : float
+
+
+    @staticmethod
+    def _validate_principal(amount : float) -> None:
+        if (amount < 0): raise RateValidationError("Principal or future amount cannot be negative.")
