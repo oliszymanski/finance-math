@@ -90,7 +90,7 @@ class InterestRegime(ABC):
 
 
     @abstractmethod
-    def effective_annual_rate(self) -> None:
+    def effective_annual_rate(self) -> float:
         """Simple interest model: FV = PV * (1 + r * t) (Podgórska Ch. 1)."""
         annual_rate : float
 
@@ -98,3 +98,128 @@ class InterestRegime(ABC):
     @staticmethod
     def _validate_principal(amount : float) -> None:
         if (amount < 0): raise RateValidationError("Principal or future amount cannot be negative.")
+
+
+
+@dataclass(frozen=True)
+class CommercialDiscount(InterestRegime):
+    """Simple commercial discount model: PV = FV * (1 - d * t) (Podgórska Ch. 2)."""
+    discount_rate : float
+
+    def __post_init__(self) -> None:
+        if not (0.0 <= self.discount_rate < 0): raise RateValidationError("Commercial discount_rate must be in [0, 1).")
+
+
+
+    def accumulation_factor(self, years: float | np.ndarray) -> float | np.ndarray:
+            denom = 1.0 - self.discount_rate * years
+            if np.any(denom <= 0): raise RateValidationError("d * t must be strictly less than 1.")
+
+            return 1.0 / denom
+
+
+
+    def effective_annual_rate(self) -> float:
+        return self.discount_rate / (1.0 - self.discount_rate)
+
+
+
+@dataclass(frozen=True)
+class ContinousInterest(InterestRegime):
+    """
+        Definition: an interest rate, which is always added to a given balance constantly.
+    """
+
+    continuous_rate : float
+
+    def accumulation_factor(self, years: float | np.ndarray) -> float | np.ndarray:
+        return np.exp(self.continuous_rate * years)
+
+    def effective_annual_rate(self) -> float:
+        return float(np.exp(self.continuous_rate) - 1.0)
+
+
+
+class RateConverter:
+    """Stateless conversion and averaging utilities"""
+
+    @staticmethod
+    def discount_to_simple_interest( discount_rate : float, years : float ) -> float:
+        denom = 1.0 - discount_rate * years
+
+        if (denom <= 0): raise RateValidationError("d * t must be strictly less than 1.")
+        return discount_rate / denom
+
+
+
+    @staticmethod
+    def simple_interest_to_discount(simple_rate : float, years : float) -> float:
+        """d = r / (1 + r * t)."""
+        denom = 1.0 + simple_rate * years
+        if denom <= 0: raise RateValidationError("1 + r * t must be positive.")
+
+        return simple_rate / denom
+
+
+
+    @staticmethod
+    def nominal_to_effective(nominal_rate : float, compounding_per_year : int) -> float :
+        return (1.0 + nominal_rate / compounding_per_year) ** compounding_per_year - 1.0
+
+
+
+    @staticmethod
+    def effective_to_nominal(effective_rate : float, compounding_per_year : int) -> float:
+        if (effective_rate <= -1.0): raise RateValidationError("Effective rate must exceed -100% (-1.0).")
+        return compounding_per_year * ((1.0 + effective_rate) ** (1.0 / compounding_per_year) - 1.0)
+
+
+
+    @staticmethod
+    def effective_to_continuous(effective_rate : float) -> float:
+        if (effective_rate <= -1.0): raise RateValidationError("Effective rate must exceed -100% (-1.0).")
+        return float(np.log(1.0 + effective_rate))
+
+
+
+    @staticmethod
+    def continuous_to_effective(continuous_rate: float) -> float:
+        """Ch. 3.6: r_eff = exp(r_c) - 1."""
+        return float(np.exp(continuous_rate) - 1.0)
+
+
+
+    @staticmethod
+    def real_rate(
+        nominal_rate: float | np.ndarray,
+        inflation_rate: float | np.ndarray,
+    ) -> float | np.ndarray:
+        """Ch. 3.9: Exact Fisher equation r_real = (r_nom - pi) / (1 + pi)."""
+        if np.any(np.asarray(inflation_rate) <= -1.0):
+            raise RateValidationError("inflation_rate must exceed -100%.")
+        return (nominal_rate - inflation_rate) / (1.0 + inflation_rate)
+
+
+
+    @staticmethod
+    def average_simple_rate(rates: np.ndarray | list[float], durations: np.ndarray | list[float]) -> float:
+        """Ch. 1.6: Time-weighted arithmetic mean rate."""
+        r = np.asarray(rates, dtype=float)
+        t = np.asarray(durations, dtype=float)
+        if r.shape != t.shape or np.sum(t) <= 0:
+            raise RateValidationError("rates and durations must match in shape with positive total duration.")
+        return float(np.sum(r * t) / np.sum(t))
+
+
+
+    @staticmethod
+    def average_compound_rate(rates: np.ndarray | list[float], periods: np.ndarray | list[float]) -> float:
+        """Ch. 3.7: Time-weighted geometric mean rate."""
+        r = np.asarray(rates, dtype=float)
+        n = np.asarray(periods, dtype=float)
+        if r.shape != n.shape or np.sum(n) <= 0:
+            raise RateValidationError("rates and periods must match in shape with positive total periods.")
+        if np.any(r <= -1.0):
+            raise RateValidationError("All period rates must exceed -100%.")
+        total_growth = np.prod((1.0 + r) ** n)
+        return float(total_growth ** (1.0 / np.sum(n)) - 1.0)
