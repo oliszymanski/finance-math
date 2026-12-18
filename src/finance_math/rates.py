@@ -141,7 +141,15 @@ class ContinousInterest(InterestRegime):
 
 
 class RateConverter:
-    """Stateless conversion and averaging utilities"""
+    """
+    Basic Rate converter. Rates used here:
+        - simple interest
+        - nominal interest
+        - effective interest
+        - continuous interest
+
+    Stateless conversion and averaging utilities
+    """
 
     @staticmethod
     def discount_to_simple_interest( discount_rate : float, years : float ) -> float:
@@ -184,17 +192,14 @@ class RateConverter:
 
     @staticmethod
     def continuous_to_effective(continuous_rate: float) -> float:
-        """Ch. 3.6: r_eff = exp(r_c) - 1."""
+        """r_eff = exp(r_c) - 1."""
         return float(np.exp(continuous_rate) - 1.0)
 
 
 
     @staticmethod
-    def real_rate(
-        nominal_rate: float | np.ndarray,
-        inflation_rate: float | np.ndarray,
-    ) -> float | np.ndarray:
-        """Ch. 3.9: Exact Fisher equation r_real = (r_nom - pi) / (1 + pi)."""
+    def real_rate(nominal_rate: float | np.ndarray, inflation_rate: float | np.ndarray) -> float | np.ndarray:
+        """Exact Fisher equation r_real = (r_nom - pi) / (1 + pi)."""
         if np.any(np.asarray(inflation_rate) <= -1.0):
             raise RateValidationError("inflation_rate must exceed -100%.")
         return (nominal_rate - inflation_rate) / (1.0 + inflation_rate)
@@ -203,7 +208,8 @@ class RateConverter:
 
     @staticmethod
     def average_simple_rate(rates: np.ndarray | list[float], durations: np.ndarray | list[float]) -> float:
-        """Ch. 1.6: Time-weighted arithmetic mean rate."""
+        """Time-weighted arithmetic mean rate."""
+
         r = np.asarray(rates, dtype=float)
         t = np.asarray(durations, dtype=float)
         if r.shape != t.shape or np.sum(t) <= 0:
@@ -214,7 +220,8 @@ class RateConverter:
 
     @staticmethod
     def average_compound_rate(rates: np.ndarray | list[float], periods: np.ndarray | list[float]) -> float:
-        """Ch. 3.7: Time-weighted geometric mean rate."""
+        """Time-weighted geometric mean rate."""
+
         r = np.asarray(rates, dtype=float)
         n = np.asarray(periods, dtype=float)
         if r.shape != n.shape or np.sum(n) <= 0:
