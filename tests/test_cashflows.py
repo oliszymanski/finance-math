@@ -1,6 +1,5 @@
 from datetime import date
 
-import numpy as np
 import pytest
 
 from finance_math.cashflows import (
@@ -18,7 +17,9 @@ from finance_math.rates import CompoundInterest
 class TestCashFlowStream:
     def test_pv_and_npv_match_standard_formula(self) -> None:
         # Year 0: -250, Years 1-5: +100 at 10% -> PV of inflows = 379.08, NPV = 129.08
-        inflows = CashFlowStream(amounts=(100.0, 100.0, 100.0, 100.0, 100.0), periods=(1, 2, 3, 4, 5))
+        inflows = CashFlowStream(
+            amounts=(100.0, 100.0, 100.0, 100.0, 100.0), periods=(1, 2, 3, 4, 5)
+        )
         regime = CompoundInterest(nominal_rate=0.10, compounding_per_year=1)
         assert inflows.present_value(regime) == pytest.approx(379.08, abs=1e-2)
 
@@ -32,7 +33,7 @@ class TestCashFlowStream:
         regime = CompoundInterest(nominal_rate=0.10, compounding_per_year=1)
         fv = stream.future_value(regime)
         pv = stream.present_value(regime)
-        assert fv == pytest.approx(pv * (1.10 ** 5))
+        assert fv == pytest.approx(pv * (1.10**5))
 
     def test_duration_payback_and_dataframe(self) -> None:
         stream = CashFlowStream.from_sequences([-100.0, 40.0, 60.0, 50.0])

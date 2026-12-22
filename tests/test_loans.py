@@ -121,7 +121,9 @@ class TestBalloonLoan:
         assert df["closing_balance"].iloc[-1] == pytest.approx(0.0, abs=1e-2)
         assert df["principal"].sum() == pytest.approx(20_000.0, abs=0.05)
 
-        zero_spec = LoanSpec(principal=20_000.0, annual_rate=0.0, term_periods=10, payments_per_year=12)
+        zero_spec = LoanSpec(
+            principal=20_000.0, annual_rate=0.0, term_periods=10, payments_per_year=12
+        )
         zero_df = BalloonLoan(zero_spec, balloon_amount=10_000.0).schedule()
         assert zero_df.loc[0, "installment"] == pytest.approx(1000.0)
         assert zero_df["installment"].iloc[-1] == pytest.approx(11_000.0)

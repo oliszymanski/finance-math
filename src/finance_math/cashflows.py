@@ -1,6 +1,6 @@
-#===============================================================================
+# ===============================================================================
 #   IMPORTS
-#===============================================================================
+# ===============================================================================
 
 from __future__ import annotations
 
@@ -15,11 +15,10 @@ import pandas as pd
 
 from finance_math.rates import DayCountConvention, InterestRegime
 
-
-
-#===============================================================================
+# ===============================================================================
 #   CLASSES AND FUNCTIONS
-#===============================================================================
+# ===============================================================================
+
 
 class CashFlowValidationError(ValueError):
     """Raised when cash flow schedules, dates, rates, or growth inputs are invalid."""
@@ -29,8 +28,7 @@ class PaymentTiming(Enum):
     """Annuity payment timing convention (Podgórska Ch. 5.1)."""
 
     ORDINARY = "ordinary"  # Paid at end of period (z dołu)
-    DUE = "due"            # Paid at beginning of period (z góry)
-
+    DUE = "due"  # Paid at beginning of period (z góry)
 
 
 @dataclass(frozen=True)
@@ -49,7 +47,6 @@ class CashFlowStream:
             if any(t < 0 for t in self.periods):
                 raise CashFlowValidationError("periods cannot be negative.")
 
-
     @classmethod
     def from_sequences(
         cls,
@@ -60,20 +57,15 @@ class CashFlowStream:
         per_tuple = None if periods is None else tuple(float(t) for t in periods)
         return cls(amounts=amt_tuple, periods=per_tuple)
 
-
-
     @property
     def _t(self) -> np.ndarray:
         if self.periods is not None:
             return np.asarray(self.periods, dtype=float)
         return np.arange(len(self.amounts), dtype=float)
 
-
-
     @property
-    def _cf(self) -> np.ndarray: return np.asarray(self.amounts, dtype=float)
-
-
+    def _cf(self) -> np.ndarray:
+        return np.asarray(self.amounts, dtype=float)
 
     def present_value(self, regime: InterestRegime, years_per_period: float = 1.0) -> float:
         """Discount every cash flow back to t = 0 using any InterestRegime from rates.py."""
@@ -83,9 +75,12 @@ class CashFlowStream:
         discount_factors = np.asarray(regime.discount_factor(times_in_years), dtype=float)
         return float(np.sum(self._cf * discount_factors))
 
-
-
-    def future_value(self, regime: InterestRegime, horizon_period: float | None = None, years_per_period: float = 1.0,) -> float:
+    def future_value(
+        self,
+        regime: InterestRegime,
+        horizon_period: float | None = None,
+        years_per_period: float = 1.0,
+    ) -> float:
         """Compound every cash flow forward to horizon_period (defaults to max period)."""
         if years_per_period <= 0:
             raise CashFlowValidationError("years_per_period must be positive.")
@@ -97,8 +92,6 @@ class CashFlowStream:
         acc_factors = np.asarray(regime.accumulation_factor(deltas_years), dtype=float)
         return float(np.sum(self._cf * acc_factors))
 
-
-
     def npv(self, periodic_rate: float) -> float:
         """Net Present Value at a constant periodic discount rate r."""
         if periodic_rate <= -1.0:
@@ -106,16 +99,20 @@ class CashFlowStream:
         t = self._t
         return float(np.sum(self._cf / ((1.0 + periodic_rate) ** t)))
 
-
-
-    def irr(self, low: float = -0.9999, high: float = 10.0, tol: float = 1e-10, max_iter: int = 200,) -> float:
+    def irr(
+        self,
+        low: float = -0.9999,
+        high: float = 10.0,
+        tol: float = 1e-10,
+        max_iter: int = 200,
+    ) -> float:
         """Periodic Internal Rate of Return via bracketed bisection (handles uneven periods)."""
         cf = self._cf
         if not (np.any(cf > 0) and np.any(cf < 0)):
-            raise CashFlowValidationError("IRR requires at least one positive and one negative cash flow.")
+            raise CashFlowValidationError(
+                "IRR requires at least one positive and one negative cash flow."
+            )
         return _bisect_root(lambda r: self.npv(r), low=low, high=high, tol=tol, max_iter=max_iter)
-
-
 
     def macaulay_duration(self, periodic_rate: float) -> float:
         """Macaulay Duration in periods (Podgórska Ch. 7.4)."""
@@ -126,13 +123,9 @@ class CashFlowStream:
         pv_weights = (self._cf / ((1.0 + periodic_rate) ** t)) / pv
         return float(np.sum(t * pv_weights))
 
-
-
     def modified_duration(self, periodic_rate: float) -> float:
         """Modified Duration: D_mac / (1 + r)."""
         return self.macaulay_duration(periodic_rate) / (1.0 + periodic_rate)
-
-
 
     def payback_period(self) -> float | None:
         """Simple (undiscounted) payback period with linear interpolation; None if never recovered."""
@@ -151,9 +144,9 @@ class CashFlowStream:
         frac = -prev_cum / cf_curr
         return float(t[first_pos - 1] + frac * (t[first_pos] - t[first_pos - 1]))
 
-
-
-    def to_dataframe(self, regime: InterestRegime | None = None, years_per_period: float = 1.0) -> pd.DataFrame:
+    def to_dataframe(
+        self, regime: InterestRegime | None = None, years_per_period: float = 1.0
+    ) -> pd.DataFrame:
         """Export cash flow schedule as a Pandas DataFrame for Plotly/Streamlit."""
         t = self._t
         cf = self._cf
@@ -171,7 +164,6 @@ class CashFlowStream:
         return pd.DataFrame(data)
 
 
-
 @dataclass(frozen=True)
 class DatedCashFlowStream:
     """Irregularly dated cash flows supporting XNPV and XIRR (safe for r <= 0)."""
@@ -180,13 +172,9 @@ class DatedCashFlowStream:
     amounts: tuple[float, ...]
     day_count: DayCountConvention = DayCountConvention.ACT_365
 
-
-
     def __post_init__(self) -> None:
         if len(self.dates) == 0 or len(self.dates) != len(self.amounts):
             raise CashFlowValidationError("dates and amounts must be non-empty and equal length.")
-
-
 
     def _sorted_arrays(self) -> tuple[np.ndarray, np.ndarray]:
         pairs = sorted(zip(self.dates, self.amounts, strict=True), key=lambda p: p[0])
@@ -198,8 +186,6 @@ class DatedCashFlowStream:
         amts = np.array([float(a) for _, a in pairs], dtype=float)
         return year_fracs, amts
 
-
-
     def xnpv(self, annual_rate: float) -> float:
         """Exact XNPV supporting zero and negative discount rates (unlike Excel's XNPV)."""
         if annual_rate <= -1.0:
@@ -207,27 +193,28 @@ class DatedCashFlowStream:
         t, cf = self._sorted_arrays()
         return float(np.sum(cf / ((1.0 + annual_rate) ** t)))
 
-
-
-    def xirr(self, low: float = -0.9999, high: float = 10.0, tol: float = 1e-10, max_iter: int = 200, ) -> float:
+    def xirr(
+        self,
+        low: float = -0.9999,
+        high: float = 10.0,
+        tol: float = 1e-10,
+        max_iter: int = 200,
+    ) -> float:
         """Annualized Internal Rate of Return (XIRR) via bracketed bisection."""
         _, cf = self._sorted_arrays()
         if not (np.any(cf > 0) and np.any(cf < 0)):
-            raise CashFlowValidationError("XIRR requires at least one positive and one negative cash flow.")
+            raise CashFlowValidationError(
+                "XIRR requires at least one positive and one negative cash flow."
+            )
         return _bisect_root(lambda r: self.xnpv(r), low=low, high=high, tol=tol, max_iter=max_iter)
-
 
 
 class BaseAnnuity(ABC):
     """Abstract contract for constant, growing, and perpetual annuities."""
 
-
-
     @abstractmethod
     def present_value(self, periodic_rate: float) -> float:
         """Value of the annuity at t = 0."""
-
-
 
     def future_value(self, periodic_rate: float, n_periods: int) -> float:
         """Accumulated value at t = n_periods."""
@@ -238,7 +225,6 @@ class BaseAnnuity(ABC):
         return self.present_value(periodic_rate) * ((1.0 + periodic_rate) ** n_periods)
 
 
-
 @dataclass(frozen=True)
 class LevelAnnuity(BaseAnnuity):
     """Finite constant-payment annuity (Renta o stałych ratach — Podgórska Ch. 5.2)."""
@@ -247,13 +233,9 @@ class LevelAnnuity(BaseAnnuity):
     n_periods: int
     timing: PaymentTiming = PaymentTiming.ORDINARY
 
-
-
     def __post_init__(self) -> None:
         if self.n_periods <= 0:
             raise CashFlowValidationError("n_periods must be a positive integer.")
-
-
 
     def present_value(self, periodic_rate: float) -> float:
         if periodic_rate <= -1.0:
@@ -266,15 +248,12 @@ class LevelAnnuity(BaseAnnuity):
             pv *= 1.0 + periodic_rate
         return float(pv)
 
-
-
     def to_cash_flow_stream(self) -> CashFlowStream:
         """Convert into a CashFlowStream for use with any InterestRegime, duration, or DataFrame."""
         start = 0 if self.timing is PaymentTiming.DUE else 1
         periods = tuple(float(p) for p in range(start, start + self.n_periods))
         amounts = tuple(float(self.payment) for _ in range(self.n_periods))
         return CashFlowStream(amounts=amounts, periods=periods)
-
 
 
 @dataclass(frozen=True)
@@ -286,15 +265,11 @@ class GrowingAnnuity(BaseAnnuity):
     n_periods: int
     timing: PaymentTiming = PaymentTiming.ORDINARY
 
-
-
     def __post_init__(self) -> None:
         if self.n_periods <= 0:
             raise CashFlowValidationError("n_periods must be a positive integer.")
         if self.growth_rate <= -1.0:
             raise CashFlowValidationError("growth_rate must exceed -100% (-1.0).")
-
-
 
     def present_value(self, periodic_rate: float) -> float:
         if periodic_rate <= -1.0:
@@ -304,12 +279,14 @@ class GrowingAnnuity(BaseAnnuity):
             pv = self.first_payment * self.n_periods / (1.0 + periodic_rate)
         else:
             ratio = (1.0 + self.growth_rate) / (1.0 + periodic_rate)
-            pv = self.first_payment * (1.0 - ratio ** self.n_periods) / (periodic_rate - self.growth_rate)
+            pv = (
+                self.first_payment
+                * (1.0 - ratio**self.n_periods)
+                / (periodic_rate - self.growth_rate)
+            )
         if self.timing is PaymentTiming.DUE:
             pv *= 1.0 + periodic_rate
         return float(pv)
-
-
 
     def to_cash_flow_stream(self) -> CashFlowStream:
         start = 0 if self.timing is PaymentTiming.DUE else 1
@@ -321,7 +298,6 @@ class GrowingAnnuity(BaseAnnuity):
         return CashFlowStream(amounts=amounts, periods=periods)
 
 
-
 @dataclass(frozen=True)
 class Perpetuity(BaseAnnuity):
     """Infinite constant or growing cash flow stream (Gordon model when g > 0)."""
@@ -329,8 +305,6 @@ class Perpetuity(BaseAnnuity):
     first_payment: float
     growth_rate: float = 0.0
     timing: PaymentTiming = PaymentTiming.ORDINARY
-
-
 
     def present_value(self, periodic_rate: float) -> float:
         if periodic_rate <= self.growth_rate:
@@ -341,7 +315,6 @@ class Perpetuity(BaseAnnuity):
         if self.timing is PaymentTiming.DUE:
             pv *= 1.0 + periodic_rate
         return float(pv)
-
 
 
 def _bisect_root(

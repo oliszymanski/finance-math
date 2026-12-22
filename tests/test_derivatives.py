@@ -22,7 +22,9 @@ class TestForwardContract:
         )
         expected_f = 100.0 * math.exp(0.04)
         assert fwd.theoretical_price() == pytest.approx(expected_f)
-        assert fwd.contract_value(delivery_price=expected_f, is_long=True) == pytest.approx(0.0, abs=1e-10)
+        assert fwd.contract_value(delivery_price=expected_f, is_long=True) == pytest.approx(
+            0.0, abs=1e-10
+        )
 
         long_val = fwd.contract_value(delivery_price=95.0, is_long=True)
         short_val = fwd.contract_value(delivery_price=95.0, is_long=False)
@@ -119,10 +121,34 @@ class TestBlackScholesPricer:
     @pytest.mark.parametrize(
         "kwargs",
         [
-            {"spot": 0.0, "strike": 100.0, "time_to_maturity": 1.0, "risk_free_rate": 0.05, "volatility": 0.2},
-            {"spot": 100.0, "strike": 0.0, "time_to_maturity": 1.0, "risk_free_rate": 0.05, "volatility": 0.2},
-            {"spot": 100.0, "strike": 100.0, "time_to_maturity": -1.0, "risk_free_rate": 0.05, "volatility": 0.2},
-            {"spot": 100.0, "strike": 100.0, "time_to_maturity": 1.0, "risk_free_rate": 0.05, "volatility": -0.1},
+            {
+                "spot": 0.0,
+                "strike": 100.0,
+                "time_to_maturity": 1.0,
+                "risk_free_rate": 0.05,
+                "volatility": 0.2,
+            },
+            {
+                "spot": 100.0,
+                "strike": 0.0,
+                "time_to_maturity": 1.0,
+                "risk_free_rate": 0.05,
+                "volatility": 0.2,
+            },
+            {
+                "spot": 100.0,
+                "strike": 100.0,
+                "time_to_maturity": -1.0,
+                "risk_free_rate": 0.05,
+                "volatility": 0.2,
+            },
+            {
+                "spot": 100.0,
+                "strike": 100.0,
+                "time_to_maturity": 1.0,
+                "risk_free_rate": 0.05,
+                "volatility": -0.1,
+            },
         ],
     )
     def test_invalid_option_spec_raises(self, kwargs: dict) -> None:

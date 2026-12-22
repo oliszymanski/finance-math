@@ -44,14 +44,12 @@ __version__ = "0.2.0"
 
 __all__ = [
     "__version__",
-
     # Exceptions
     "FinanceMathError",
     "RateValidationError",
     "CashFlowValidationError",
     "LoanValidationError",
     "DerivativeValidationError",
-
     # Rates
     "DayCountConvention",
     "InterestRegime",
@@ -60,7 +58,6 @@ __all__ = [
     "CompoundInterest",
     "ContinuousInterest",
     "RateConverter",
-
     # Cash flows & Annuities
     "PaymentTiming",
     "CashFlowStream",
@@ -69,7 +66,6 @@ __all__ = [
     "LevelAnnuity",
     "GrowingAnnuity",
     "Perpetuity",
-
     # Loans
     "LoanSpec",
     "BaseLoan",
@@ -77,7 +73,6 @@ __all__ = [
     "EqualPrincipalLoan",
     "InterestOnlyLoan",
     "BalloonLoan",
-
     # Derivatives
     "OptionType",
     "ForwardContract",

@@ -10,18 +10,17 @@ from finance_math.rates import (
     DayCountConvention,
     RateConverter,
     RateValidationError,
-    SimpleInterest
+    SimpleInterest,
 )
 
-
-
-#===============================================================================
+# ===============================================================================
 #   TESTS
-#===============================================================================
+# ===============================================================================
 
-#-------------------------------------------------------------------------------
+# -------------------------------------------------------------------------------
 #   TEST: CommercialDiscount
-#-------------------------------------------------------------------------------
+# -------------------------------------------------------------------------------
+
 
 class TestCommercialDiscount:
     def test_present_and_future_value(self) -> None:
@@ -46,10 +45,10 @@ class TestCommercialDiscount:
             tbill.accumulation_factor(4.0)  # d * t = 1.0
 
 
-
-#-------------------------------------------------------------------------------
+# -------------------------------------------------------------------------------
 #   TEST: CompoundInterest
-#-------------------------------------------------------------------------------
+# -------------------------------------------------------------------------------
+
 
 class TestCompoundInterest:
     def test_annual_and_monthly_compounding(self) -> None:
@@ -60,7 +59,9 @@ class TestCompoundInterest:
         monthly = CompoundInterest(nominal_rate=0.12, compounding_per_year=12)
         expected_ear = (1.0 + 0.01) ** 12 - 1.0
         assert monthly.effective_annual_rate() == pytest.approx(expected_ear)
-        assert monthly.present_value(monthly.future_value(2500.0, 3.0), 3.0) == pytest.approx(2500.0)
+        assert monthly.present_value(monthly.future_value(2500.0, 3.0), 3.0) == pytest.approx(
+            2500.0
+        )
 
     def test_mixed_simple_for_fractional_period(self) -> None:
         mixed = CompoundInterest(
@@ -78,10 +79,10 @@ class TestCompoundInterest:
             CompoundInterest(nominal_rate=-4.0, compounding_per_year=4)
 
 
-
-#-------------------------------------------------------------------------------
+# -------------------------------------------------------------------------------
 #   TEST: ContinuousInterest
-#-------------------------------------------------------------------------------
+# -------------------------------------------------------------------------------
+
 
 class TestContinuousInterest:
     def test_future_value_present_value_and_ear(self) -> None:
@@ -92,10 +93,10 @@ class TestContinuousInterest:
         assert regime.effective_annual_rate() == pytest.approx(np.exp(0.05) - 1.0)
 
 
-
-#-------------------------------------------------------------------------------
+# -------------------------------------------------------------------------------
 #   TEST: RateConverter
-#-------------------------------------------------------------------------------
+# -------------------------------------------------------------------------------
+
 
 class TestRateConverter:
     def test_discount_and_simple_round_trip(self) -> None:
@@ -123,7 +124,9 @@ class TestRateConverter:
     def test_average_compound_rate(self) -> None:
         # sqrt(1.10 * 1.21) - 1
         expected = (1.10 * 1.21) ** 0.5 - 1.0
-        assert RateConverter.average_compound_rate([0.10, 0.21], [1.0, 1.0]) == pytest.approx(expected)
+        assert RateConverter.average_compound_rate([0.10, 0.21], [1.0, 1.0]) == pytest.approx(
+            expected
+        )
 
     def test_converter_validation_errors(self) -> None:
         with pytest.raises(RateValidationError):
@@ -146,10 +149,10 @@ class TestRateConverter:
             RateConverter.average_compound_rate([-1.0, 0.05], [1.0, 1.0])
 
 
-
-#-------------------------------------------------------------------------------
+# -------------------------------------------------------------------------------
 #   TEST: SimpleInterest
-#-------------------------------------------------------------------------------
+# -------------------------------------------------------------------------------
+
 
 class TestSimpleInterest:
     def test_future_value_present_value_and_interest(self) -> None:
@@ -174,10 +177,10 @@ class TestSimpleInterest:
             regime.future_value(-100.0, 1.0)
 
 
-
-#-------------------------------------------------------------------------------
+# -------------------------------------------------------------------------------
 #   FUNCTIONS AND CLASSES
-#-------------------------------------------------------------------------------
+# -------------------------------------------------------------------------------
+
 
 class TestDayCountConvention:
     def test_act_365_year_fraction(self) -> None:

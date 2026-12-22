@@ -33,6 +33,7 @@ def _norm_cdf(x: float) -> float:
 # Forward Contracts (Podgórska Ch. 9.2)
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True)
 class ForwardContract:
     """Continuous-compounding forward contract on an asset with yield q."""
@@ -65,6 +66,7 @@ class ForwardContract:
 # ---------------------------------------------------------------------------
 # Options Specifications & Polymorphic Pricers (Podgórska Ch. 9.3–9.5)
 # ---------------------------------------------------------------------------
+
 
 @dataclass(frozen=True)
 class OptionSpec:
