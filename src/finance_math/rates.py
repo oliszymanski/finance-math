@@ -40,7 +40,7 @@ class DayCountConvention(Enum):
         days_360 = (
             360 * (end_date.year - start_date.year)
             + 30 * (end_date.month - start_date.month)
-            + (d1 - d2)
+            + (d2 - d1)
         )
 
         return days_360 / 360.0
@@ -91,8 +91,7 @@ class InterestRegime(ABC):
 
     @abstractmethod
     def effective_annual_rate(self) -> float:
-        """Simple interest model: FV = PV * (1 + r * t) (Podgórska Ch. 1)."""
-        annual_rate : float
+        """Equivalent 1-year effective rate."""
 
 
     @staticmethod
@@ -107,7 +106,7 @@ class CommercialDiscount(InterestRegime):
     discount_rate : float
 
     def __post_init__(self) -> None:
-        if not (0.0 <= self.discount_rate < 0): raise RateValidationError("Commercial discount_rate must be in [0, 1).")
+        if not (0.0 <= self.discount_rate < 1.0): raise RateValidationError("Commercial discount_rate must be in [0, 1).")
 
 
 
@@ -125,7 +124,7 @@ class CommercialDiscount(InterestRegime):
 
 
 @dataclass(frozen=True)
-class ContinousInterest(InterestRegime):
+class ContinuousInterest(InterestRegime):
     """
         Definition: an interest rate, which is always added to a given balance constantly.
     """
@@ -172,6 +171,7 @@ class RateConverter:
 
     @staticmethod
     def nominal_to_effective(nominal_rate : float, compounding_per_year : int) -> float :
+        if (compounding_per_year <= 0): raise RateValidationError("compounding_per_year must be a positive integer.")
         return (1.0 + nominal_rate / compounding_per_year) ** compounding_per_year - 1.0
 
 
@@ -179,6 +179,7 @@ class RateConverter:
     @staticmethod
     def effective_to_nominal(effective_rate : float, compounding_per_year : int) -> float:
         if (effective_rate <= -1.0): raise RateValidationError("Effective rate must exceed -100% (-1.0).")
+        if (compounding_per_year <= 0): raise RateValidationError("compounding_per_year must be a positive integer.")
         return compounding_per_year * ((1.0 + effective_rate) ** (1.0 / compounding_per_year) - 1.0)
 
 
@@ -230,3 +231,64 @@ class RateConverter:
             raise RateValidationError("All period rates must exceed -100%.")
         total_growth = np.prod((1.0 + r) ** n)
         return float(total_growth ** (1.0 / np.sum(n)) - 1.0)
+
+
+
+@dataclass(frozen=True)
+class SimpleInterest(InterestRegime):
+    """
+        Simple interest model: FV = PV * (1 + r * t)
+    """
+
+    annual_rate : float
+
+
+    def __post_init__(self) -> None:
+        if (self.annual_rate <= -1.0): raise RateValidationError("Simple annual_rate must be greater than -100% (more than -1.0).")
+
+
+
+    def accumulation_factor(self, years : float | np.ndarray) -> float | np.ndarray:
+        return 1.0 + self.annual_rate * years
+
+
+
+    def effective_annual_rate(self) -> float: return self.annual_rate
+
+
+
+@dataclass(frozen=True)
+class CompoundInterest(InterestRegime):
+    """
+        Periodic or mixed sub-period compound interest
+    """
+
+    nominal_rate : float
+    compounding_per_year : int = 1
+    simple_for_fractional_period : bool = False
+
+
+
+    def __post_init__(self) -> None:
+        if (self.compounding_per_year <= 0): raise RateValidationError("compounding_per_year must be a positive integer.")
+        if (self.nominal_rate <= -self.compounding_per_year): raise RateValidationError("Periodic rate must exceed -100% (or 1.0)")
+
+
+
+    def accumulation_factor(self, years : float | np.ndarray) -> float | np.ndarray:
+        m = self.compounding_per_year
+        r_m = self.nominal_rate / m
+        total_periods = m * years
+
+        if not (self.simple_for_fractional_period): return (1.0 + r_m) ** total_periods
+
+        full_periods = np.floor(total_periods)
+        frac_period = total_periods - full_periods
+
+        return ((1.0 + r_m) ** full_periods) * (1.0 + r_m * frac_period)
+
+
+
+    def effective_annual_rate(self) -> float:
+        m = self.compounding_per_year
+        return (1.0 + self.nominal_rate / m) ** m - 1.0
