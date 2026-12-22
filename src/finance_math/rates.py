@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from datetime import date
 from enum import Enum
 
+from typing import cast
+
 import numpy as np
 
 # ===============================================================================
@@ -165,7 +167,9 @@ class RateConverter:
             raise RateValidationError("Effective rate must exceed -100% (-1.0).")
         if compounding_per_year <= 0:
             raise RateValidationError("compounding_per_year must be a positive integer.")
-        return compounding_per_year * ((1.0 + effective_rate) ** (1.0 / compounding_per_year) - 1.0)
+        return float(
+            compounding_per_year * ((1.0 + effective_rate) ** (1.0 / compounding_per_year) - 1.0)
+        )
 
     @staticmethod
     def effective_to_continuous(effective_rate: float) -> float:

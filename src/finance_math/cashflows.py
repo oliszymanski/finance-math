@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from enum import Enum
@@ -15,10 +15,11 @@ import pandas as pd
 
 from finance_math.rates import DayCountConvention, InterestRegime
 
+
+
 # ===============================================================================
 #   CLASSES AND FUNCTIONS
 # ===============================================================================
-
 
 class CashFlowValidationError(ValueError):
     """Raised when cash flow schedules, dates, rates, or growth inputs are invalid."""
@@ -318,7 +319,7 @@ class Perpetuity(BaseAnnuity):
 
 
 def _bisect_root(
-    func,
+    func: Callable[[float], float],
     low: float,
     high: float,
     tol: float,
