@@ -46,7 +46,7 @@ Clone the repository and install it in editable mode so you can import `finance_
 
 ```bash
 git clone https://github.com/oliszymanski/financial-math.git
-cd financial-math
+cd finance-math
 pip install -e .
 ```
 
